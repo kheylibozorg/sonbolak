@@ -1,0 +1,6 @@
+{
+  "name": "Apex Desk",
+  "description": "10-Engine Native Limit Autotrader (APEX, KETEX 1/2, TREX Fractal, DBD/RBR, Range, Compression v6/v7) with Exact Per-Engine Execution & Risk Guard",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

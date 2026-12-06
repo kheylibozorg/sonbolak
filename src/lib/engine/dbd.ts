@@ -401,7 +401,6 @@ export function runDbdEngine(
         zDir = 0;
         zArmed = false;
         zTapped = false;
-        continue;
       }
     }
 
@@ -661,6 +660,7 @@ export function runDbdEngine(
 
   const lastBar = bars[n - 1];
   const typTxt = zTyp === 1 ? "FTR" : zTyp === 2 ? "ETR" : "CTR";
+  const armIdx = Math.max(0, zArmBar);
   const armedSetup: ArmedSetup | null =
     posDir === 0 &&
     zDir !== 0 &&
@@ -669,7 +669,8 @@ export function runDbdEngine(
     Number.isFinite(zSl) &&
     Number.isFinite(zTp) &&
     zConfBar >= WARMUP &&
-    bars[Math.max(0, zArmBar)]
+    armIdx >= WARMUP &&
+    bars[armIdx]
       ? {
           indicator: "dbd",
           side: zDir === 1 ? "long" : "short",
@@ -678,10 +679,10 @@ export function runDbdEngine(
           tp: zTp,
           rr: effTpR,
           atr: Number.isFinite(zPatAtr) ? zPatAtr : ltfAtrArr[n - 1] ?? 0,
-          armAge: Math.max(0, n - 1 - zConfBar),
-          ftcWait: Math.max(8, zExpBar - zConfBar),
-          armedBarIndex: Math.max(0, zArmBar),
-          armedBarTime: bars[Math.max(0, zArmBar)]!.time,
+          armAge: Math.max(0, n - 1 - armIdx),
+          ftcWait: Math.max(1, zExpBar - armIdx),
+          armedBarIndex: armIdx,
+          armedBarTime: bars[armIdx]!.time,
           reason: `${zDir === 1 ? "RBR" : "DBD"} ${typTxt} (${tf})`,
           beAtR: step1TrigR,
           beOffsetR: step1LockR,

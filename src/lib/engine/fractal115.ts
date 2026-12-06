@@ -162,6 +162,8 @@ export function runFractal115Engine(
   let pendNearCnt = 0;
   let pendReady = false;
   let pendReadyBar = 0;
+  let pendFillable = false;
+  let pendArmBar = -1;
   let pendDir: -1 | 0 | 1 = 0;
   let pendStart = 0;
   let lastFill = -9999;
@@ -256,6 +258,8 @@ export function runFractal115Engine(
       if (i - pendStart > maxLife) {
         pendEntry = NaN;
         pendDir = 0;
+        pendFillable = false;
+        pendArmBar = -1;
       } else if (!pendReady) {
         pendMaxAw = Math.max(
           pendMaxAw,
@@ -266,6 +270,8 @@ export function runFractal115Engine(
         if (brokenEarly) {
           pendEntry = NaN;
           pendDir = 0;
+          pendFillable = false;
+          pendArmBar = -1;
         } else {
           if (
             pendMaxAw >= shibuMin * pendLeg &&
@@ -315,6 +321,8 @@ export function runFractal115Engine(
             Math.abs(pendEntry - pEma50V) / Math.max(pendPatA, 1e-10) <=
               maxEma50Dist);
 
+        const cooldownOk = i - lastFill >= cooldownBars;
+
         if (
           tag &&
           !inv &&
@@ -322,7 +330,7 @@ export function runFractal115Engine(
           buildupOk &&
           readyAgeOk &&
           proxOk &&
-          i - lastFill >= cooldownBars
+          cooldownOk
         ) {
           lastFill = i;
           if (i >= WARMUP) {
@@ -343,9 +351,23 @@ export function runFractal115Engine(
           }
           pendEntry = NaN;
           pendDir = 0;
+          pendFillable = false;
+          pendArmBar = -1;
         } else if (inv || tag) {
           pendEntry = NaN;
           pendDir = 0;
+          pendFillable = false;
+          pendArmBar = -1;
+        } else {
+          const fillableNow =
+            trendOk && buildupOk && readyAgeOk && proxOk && cooldownOk;
+          if (fillableNow) {
+            if (!pendFillable || pendArmBar < 0) pendArmBar = i;
+            pendFillable = true;
+          } else {
+            pendFillable = false;
+            pendArmBar = -1;
+          }
         }
       }
     }
@@ -434,6 +456,8 @@ export function runFractal115Engine(
               pendNearCnt = 0;
               pendReady = false;
               pendReadyBar = i;
+              pendFillable = false;
+              pendArmBar = -1;
               pendDir = 1;
               pendStart = i;
             }
@@ -469,6 +493,8 @@ export function runFractal115Engine(
               pendNearCnt = 0;
               pendReady = false;
               pendReadyBar = i;
+              pendFillable = false;
+              pendArmBar = -1;
               pendDir = -1;
               pendStart = i;
             }
@@ -485,14 +511,15 @@ export function runFractal115Engine(
     ? lastCatrVal
     : fallbackCatr[n - 1] ?? 0;
 
-  // Arm only when Shibu/Engulf completed (pendReady === true) and resting age / lifespan remain
+  // Arm only when Shibu/Engulf completed AND all Pine fill gates currently pass
   const maxLifeLast = Math.min(maxOrderBars, patMult * 75);
   const armedSetup: ArmedSetup | null =
     Number.isFinite(pendEntry) &&
     pendDir !== 0 &&
     pendReady &&
-    pendReadyBar >= WARMUP &&
-    bars[pendReadyBar]
+    pendFillable &&
+    pendArmBar >= WARMUP &&
+    bars[pendArmBar]
       ? {
           indicator: "fractal limit 1.15R",
           side: pendDir === 1 ? "long" : "short",
@@ -501,10 +528,10 @@ export function runFractal115Engine(
           tp: pendTp,
           rr: tpR,
           atr: Number.isFinite(pendPatA) ? pendPatA : lastAtrOut,
-          armAge: n - 1 - pendStart,
-          ftcWait: maxLifeLast,
-          armedBarIndex: pendReadyBar,
-          armedBarTime: bars[pendReadyBar]!.time,
+          armAge: Math.max(0, n - 1 - pendArmBar),
+          ftcWait: Math.max(1, maxLifeLast - (pendArmBar - pendStart)),
+          armedBarIndex: pendArmBar,
+          armedBarTime: bars[pendArmBar]!.time,
           reason: `Fractal Sweep Shibu (${tf})`,
           beAtR,
           beOffsetR: beLockR,

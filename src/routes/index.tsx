@@ -284,26 +284,8 @@ function Home() {
       </div>
 
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            {
-              k: "1.10–1.35R",
-              name: "اپکس 1  به 1",
-              fa: "۵م PullbackL1 (1.10R) · ۱۵م/۱س SweepCov/BaseSH (1.35R) · ۴س (1.25R) · تست دوم پیوت",
-              en: "5m PullbackL1 (1.10R) · 15m/1h SweepCov/BaseSH (1.35R) · 4h (1.25R) · Auto Optimal",
-            },
-            {
-              k: "1.5R",
-              name: "APEX_1.5R",
-              fa: "کالیبراسیون خودکار تایم‌فریم · ورود لیمیت FTC · لغو روی TP قبل از پر شدن",
-              en: "TF auto-calibrated FTC limit · all TFs both sides (1.5R) · cancels if TP hits before fill",
-            },
-            {
-              k: "2.0–2.2R",
-              name: "APEX_2R",
-              fa: "۵م شورت ۲.۲R با گارد Front-Run ۱.۲R · ۱۵م و ۱س لانگ ۲.۰R · ۴س دوطرفه",
-              en: "5m short 2.2R + 1.2R front-run cancel · 15m/1h long 2.0R · 4h both 2.0R",
-            },
             {
               k: "1R->BE->2R",
               name: "ketex 1",
@@ -323,16 +305,16 @@ function Home() {
               en: "MTF stop-hunt sweep + 1/3 Shibu + Engulf · 0.25/2.0 cATR · BE @ +0.60R to +0.10R",
             },
             {
-              k: "1.75–1.8R · 2-Step",
-              name: "dbd",
-              fa: "RBR/DBD کوانت · ۵م Reclaim (1.75R) · ۱۵م/۱س/۴س تایید پولبک + تریلینگ کلوز دومرحله‌ای",
-              en: "RBR/DBD Quant · 5m Reclaim 1.75R · 15m/1h/4h pullback + close-confirmed 2-step trail",
-            },
-            {
               k: "1.5–1.75R · TimeExit",
               name: "range",
               fa: "باکس فشرده ۵م/۱۵م (1.5R)، ۱س (1.6R)، ۴س (1.75R) · استاپ با کلوز · خروج زمانی (96/48/36/24b)",
               en: "Locked compression box 1.5–1.75R · SL close-confirm · TF time-exit (96/48/36/24 bars)",
+            },
+            {
+              k: "2.0–2.5R · Pivot+Range",
+              name: "رنجعلی_سنجاقک",
+              fa: "ترکیب پیوت+رنج · ۵م/۱س Strict (پیوت ۴۰٪، ۲.۵/۲R) · ۱۵م/۴س Balanced (۳۵٪، ۲/۲.۵R) · سوئیپ 0.36×CATR · خروج زمانی",
+              en: "Pivot+Range Adaptive · 5m/1h Strict (40% piv, 2.5/2R) · 15m/4h Balanced (35%, 2/2.5R) · 0.36×CATR sweep",
             },
             {
               k: "1.9–2.0R · Runaway",

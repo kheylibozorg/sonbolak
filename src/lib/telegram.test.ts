@@ -56,7 +56,7 @@ describe("telegram signal routing", () => {
     const text = formatSignalTelegram("aster", {
       symbol: "BTCUSDT",
       timeframe: "15m",
-      indicator: "اپکس 1  به 1",
+      indicator: "رنجعلی_سنجاقک",
       side: "long",
       entry: 64210.5,
       sl: 63880,

@@ -45,12 +45,13 @@ export function runKetex1Engine(
   const feeBeMult = 0.0008; // 0.08%
   const legLookback = 40;
   const minAwayAtr = 1.0;
-  const minRoomMult = 1.7;
+  const is1h = tf === "1h";
+  const minRoomMult = is1h ? 1.0 : 1.7;
   const ftcWait = 9;
   const cooldownBars = 18;
   const minDeepFtc = 0.04;
   const maxDeepFtc = 0.65;
-  const useDualHtf = true;
+  const useDualHtf = !is1h;
   const useHtf2Ema55 = true;
   const useDailyOnLtf = true;
   const useHtf1Macd = false;
@@ -66,7 +67,9 @@ export function runKetex1Engine(
   const minLegAtr = isLtf ? 2.35 : 2.1;
   const bandAtr = isLtf ? 0.8 : 0.98;
   const slMult = isLtf ? 1.25 : 0.95;
-  const minRisk = isLtf ? 0.004 : 0.0032; // Crypto calibration
+  const autoMinStop = !is1h;
+  const manualMinRisk = 0.00075; // 0.075% manual min SL distance (within 0.05% - 0.10%)
+  const minRisk = autoMinStop ? (isLtf ? 0.004 : 0.0032) : manualMinRisk; // Crypto calibration
 
   const htf1Key: KlineTf =
     tf === "5m" ? "20m" : tf === "15m" ? "1h" : tf === "1h" ? "4h" : "1d";

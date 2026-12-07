@@ -1,20 +1,19 @@
-import { runApex15Engine } from "./apex15.ts";
-import { runApex1To1Engine } from "./apex1to1.ts";
-import { runApex2Engine } from "./apex2.ts";
 import { runCompression6Engine } from "./compression6.ts";
 import { runCompression7Engine } from "./compression7.ts";
-import { runDbdEngine } from "./dbd.ts";
 import { runFractal115Engine } from "./fractal115.ts";
 import { runKetex1Engine } from "./ketex1.ts";
 import { runKetex2Engine } from "./ketex2.ts";
 import { resample } from "./math.ts";
 import { runRangeEngine } from "./range.ts";
+import { runRanjaliSanjaghakEngine } from "./ranjali.ts";
 import {
   SCAN_RULE,
   TF_MS,
   type ArmedSetup,
   type Bar,
+  type EngineProfile,
   type EngineResult,
+  type EngineRunOptions,
   type HtfMap,
   type IndicatorName,
   type KlineTf,
@@ -29,16 +28,9 @@ export function runIndicator(
   htfBars?: Bar[],
   htf2Bars?: Bar[],
   htfMap?: HtfMap,
+  options?: EngineRunOptions,
 ): EngineResult {
   switch (name) {
-    case "APEX_1.5R":
-      return runApex15Engine(bars, tf, htfBars, htf2Bars, htfMap);
-    case "APEX_2R":
-      return runApex2Engine(bars, tf, htfBars, htf2Bars, htfMap);
-    case "اپکس 1  به 1":
-      return runApex1To1Engine(bars, tf, htfBars, htf2Bars, htfMap);
-    case "dbd":
-      return runDbdEngine(bars, tf, htfBars, htf2Bars, htfMap);
     case "fractal limit 1.15R":
       return runFractal115Engine(bars, tf, htfBars, htf2Bars, htfMap);
     case "ketex 1":
@@ -46,11 +38,13 @@ export function runIndicator(
     case "ketex 2":
       return runKetex2Engine(bars, tf, htfBars, htf2Bars, htfMap);
     case "range":
-      return runRangeEngine(bars, tf, htfBars, htf2Bars, htfMap);
+      return runRangeEngine(bars, tf, htfBars, htf2Bars, htfMap, options);
+    case "رنجعلی_سنجاقک":
+      return runRanjaliSanjaghakEngine(bars, tf, htfBars, htf2Bars, htfMap);
     case "عن ورژن 6":
       return runCompression6Engine(bars, tf, htfBars, htf2Bars, htfMap);
     case "عن ورژن 7":
-      return runCompression7Engine(bars, tf, htfBars, htf2Bars, htfMap);
+      return runCompression7Engine(bars, tf, htfBars, htf2Bars, htfMap, options);
     default: {
       const exhaustive: never = name;
       throw new Error(`Unknown engine: ${String(exhaustive)}`);
@@ -77,6 +71,7 @@ export function scanBarClosed(
   htf2Bars?: Bar[],
   names?: readonly IndicatorName[],
   htfMap?: HtfMap,
+  options?: { profiles?: Partial<Record<IndicatorName, EngineProfile>> },
 ): Signal[] {
   const list = names === undefined ? SCAN_RULE[tf] : names;
   if (!bars.length || !list.length) return [];
@@ -85,7 +80,8 @@ export function scanBarClosed(
   const found: Signal[] = [];
   for (const name of list) {
     try {
-      const res = runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap);
+      const profile = options?.profiles?.[name];
+      const res = runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap, profile ? { profile } : undefined);
       for (const sig of res.signals) {
         if (!want.has(sig.barTime)) continue;
         found.push(sig);
@@ -104,13 +100,15 @@ export function scanArmedClosed(
   htf2Bars?: Bar[],
   names?: readonly IndicatorName[],
   htfMap?: HtfMap,
+  options?: { profiles?: Partial<Record<IndicatorName, EngineProfile>> },
 ): ArmedSetup[] {
   const list = names === undefined ? SCAN_RULE[tf] : names;
   if (!bars.length || !list.length) return [];
   const found: ArmedSetup[] = [];
   for (const name of list) {
     try {
-      const res = runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap);
+      const profile = options?.profiles?.[name];
+      const res = runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap, profile ? { profile } : undefined);
       if (res.armedSetups && res.armedSetups.length) {
         found.push(...res.armedSetups);
       } else if (res.armedSetup) {
@@ -130,8 +128,9 @@ export function allSignals(
   htfBars?: Bar[],
   htf2Bars?: Bar[],
   htfMap?: HtfMap,
+  options?: EngineRunOptions,
 ) {
-  return runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap).signals;
+  return runIndicator(bars, tf, name, htfBars, htf2Bars, htfMap, options).signals;
 }
 
 export { resample };

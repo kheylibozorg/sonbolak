@@ -4,6 +4,7 @@ import { FALLBACK_UNIVERSE, filterByMinCap, minCapUsd, looksLikeFallbackUniverse
 import { fetchKlinesCached } from "@/lib/market/klines";
 import { clearListedCache } from "@/lib/market/venues";
 import { onlyClosedBars, resampleClosed, runIndicator } from "@/lib/engine/run";
+import { getEngineProfile, parseEngineProfiles } from "@/lib/engine/engine-gates";
 import { SCAN_RULE, type IndicatorName, type Timeframe, type VenueId } from "@/lib/engine/types";
 import {
   cancelLimitOrder,
@@ -201,7 +202,7 @@ export const saveDeskSettings = createServerFn({ method: "POST" })
       ourbit_api_secret: z.string().nullable().optional(),
       hyperliquid_private_key: z.string().nullable().optional(),
       hyperliquid_wallet_address: z.string().nullable().optional(),
-      engine_gates: z.string().max(12000).optional(),
+      engine_gates: z.string().max(24000).optional(),
       telegram_bot_token: z.string().max(200).nullable().optional(),
       telegram_chat_id: z.string().max(64).nullable().optional(),
       telegram_venues: z.string().max(2000).optional(),
@@ -475,9 +476,19 @@ export const probeBtc = createServerFn({ method: "GET" }).handler(async () => {
     "3d": resampleClosed(htf1d, "3d", nowMs),
     "4d": resampleClosed(htf1d, "4d", nowMs),
   };
+  const engineProfiles = parseEngineProfiles(settings.engine_gates);
   const engines = [];
   for (const name of SCAN_RULE[tf]) {
-    const res = runIndicator(bars, tf, name as IndicatorName, htf, htf2, htfMap);
+    const profile = getEngineProfile(engineProfiles, name as IndicatorName, tf);
+    const res = runIndicator(
+      bars,
+      tf,
+      name as IndicatorName,
+      htf,
+      htf2,
+      htfMap,
+      profile ? { profile } : undefined,
+    );
     engines.push({
       name,
       count: res.signals.length,

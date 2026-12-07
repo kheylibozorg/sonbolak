@@ -47,7 +47,7 @@ describe("live position reconciliation & SL/TP recovery", () => {
           venue: "aster",
           symbol: "SOLUSDT",
           timeframe: "1h",
-          indicator: "APEX_2R",
+          indicator: "رنجعلی_سنجاقک",
           side: "long",
           entry: 150.5,
           sl: 148.0,
@@ -69,7 +69,7 @@ describe("live position reconciliation & SL/TP recovery", () => {
     assert.ok(recovered);
     assert.equal(recovered.source, "limit");
     assert.equal(recovered.limitOrderId, 12);
-    assert.equal(recovered.indicator, "APEX_2R");
+    assert.equal(recovered.indicator, "رنجعلی_سنجاقک");
     assert.equal(recovered.timeframe, "1h");
     assert.equal(recovered.sl, 148.0);
     assert.equal(recovered.tp, 155.5);

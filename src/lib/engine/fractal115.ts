@@ -61,22 +61,18 @@ export function runFractal115Engine(
   const autoMinStopPct =
     tf === "5m" ? 0.14 : tf === "15m" ? 0.16 : tf === "1h" ? 0.25 : 0.35;
 
-  // Non-repainting 4-Tier Fractal Timeframe Mapping
+  // Non-repainting Fractal Timeframe Mapping (Pattern + Structure + Chart)
   const tfPat: KlineTf =
     tf === "5m" ? "30m" : tf === "15m" ? "1h" : tf === "1h" ? "4h" : "1d";
   const tfStr: KlineTf =
     tf === "5m" ? "2h" : tf === "15m" ? "4h" : tf === "1h" ? "1d" : "1w";
-  const tfMac: KlineTf =
-    tf === "5m" ? "4h" : tf === "15m" ? "1d" : tf === "1h" ? "3d" : "1w";
   const patMult = tf === "5m" ? 6 : 4;
 
   const patMs = TF_MS[tfPat];
   const strMs = TF_MS[tfStr];
-  const macMs = TF_MS[tfMac];
 
   const pSrc = htfMap?.[tfPat] ?? htfBars ?? [];
   const sSrc = htfMap?.[tfStr] ?? htf2Bars ?? [];
-  const mSrc = htfMap?.[tfMac] ?? [];
 
   const pTimes = pSrc.map((b) => b.time);
   const pHighs = pSrc.map((b) => b.high);
@@ -90,11 +86,6 @@ export function runFractal115Engine(
   const sCloses = sSrc.map((b) => b.close);
   const sEma21 = ema(sCloses, 21);
   const sEma50 = ema(sCloses, 50);
-
-  const mTimes = mSrc.map((b) => b.time);
-  const mCloses = mSrc.map((b) => b.close);
-  const mEma21 = ema(mCloses, 21);
-  const mEma50 = ema(mCloses, 50);
 
   // Pattern-TF pivot tracking
   let lastPatIdx = -1;
@@ -178,7 +169,6 @@ export function runFractal115Engine(
     // Closed HTF lookups matching Pine request.security(..., [1], lookahead_on)
     const pIdx = htfAtIndex(pTimes, bar.time, patMs);
     const sIdx = htfAtIndex(sTimes, bar.time, strMs);
-    const mIdx = htfAtIndex(mTimes, bar.time, macMs);
 
     const newPatBar = pIdx >= 0 && pIdx !== lastPatIdx;
     if (newPatBar) {
@@ -201,11 +191,6 @@ export function runFractal115Engine(
     const sEma21V = sIdx >= 0 ? sEma21[sIdx]! : NaN;
     const sEma50V = sIdx >= 0 ? sEma50[sIdx]! : NaN;
 
-    const mClose = mIdx >= 0 ? mSrc[mIdx]!.close : NaN;
-    const mEma21V = mIdx >= 0 ? mEma21[mIdx]! : NaN;
-    const mEma21P2 = mIdx >= 2 ? mEma21[mIdx - 2]! : NaN;
-    const mEma50V = mIdx >= 0 ? mEma50[mIdx]! : NaN;
-
     const patLongOk =
       Number.isFinite(pEma50V) &&
       pClose > pEma50V &&
@@ -224,17 +209,6 @@ export function runFractal115Engine(
       ? !Number.isFinite(sEma21V) || sClose < sEma21V
       : sClose < sEma50V && sEma21V < sEma50V;
 
-    const macLongOk =
-      !Number.isFinite(mEma21V) ||
-      (mClose > mEma21V &&
-        (!Number.isFinite(mEma50V) || mEma21V >= mEma50V) &&
-        (!Number.isFinite(mEma21P2) || mEma21V > mEma21P2));
-    const macShortOk =
-      !Number.isFinite(mEma21V) ||
-      (mClose < mEma21V &&
-        (!Number.isFinite(mEma50V) || mEma21V <= mEma50V) &&
-        (!Number.isFinite(mEma21P2) || mEma21V < mEma21P2));
-
     const chtLongOk =
       Number.isFinite(ema200[i]!) &&
       bar.close > ema200[i]! &&
@@ -246,8 +220,8 @@ export function runFractal115Engine(
       ema50[i]! < ema200[i]! &&
       ema21[i]! <= ema50[i]!;
 
-    const htfLongOk = patLongOk && strLongOk && macLongOk && chtLongOk;
-    const htfShortOk = patShortOk && strShortOk && macShortOk && chtShortOk;
+    const htfLongOk = patLongOk && strLongOk && chtLongOk;
+    const htfShortOk = patShortOk && strShortOk && chtShortOk;
     if (htfLongOk) lastBias = "LONG";
     else if (htfShortOk) lastBias = "SHORT";
     else lastBias = "FLAT";

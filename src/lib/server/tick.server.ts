@@ -4,13 +4,17 @@ import { FALLBACK_UNIVERSE, fetchUniverse, fetchVenueUniverse, filterByMinCap, m
 import { fetchVenueLastPrice } from "@/lib/market/venues";
 import { onlyClosedBars, resampleClosed, runIndicator, scanArmedClosed, type ArmedSetup } from "@/lib/engine/run";
 import {
+  getEngineProfile,
+  isEngineCapAllowed,
+  isEngineOn,
+  isSideOn,
+  parseEngineCaps,
   parseEngineGates,
+  parseEngineProfiles,
   parseMarginMode,
   parseSideGates,
   parseTfSideGates,
   scanNames,
-  isEngineOn,
-  isSideOn,
 } from "@/lib/engine/engine-gates";
 import {
   PAPER_MAKER_BPS,
@@ -92,6 +96,7 @@ import {
   TF_MS,
   WARMUP,
   type Bar,
+  type EngineProfile,
   type HtfMap,
   type IndicatorName,
   type KlineTf,
@@ -194,13 +199,7 @@ function toEpochMs(raw: unknown): number {
  * HTF/bar diffs or internal simulated fills.
  */
 function isFixedBarLimitEngine(indicator: string): boolean {
-  return (
-    indicator === "APEX_1.5R" ||
-    indicator === "APEX_2R" ||
-    indicator === "اپکس 1  به 1" ||
-    indicator === "ketex 1" ||
-    indicator === "ketex 2"
-  );
+  return indicator === "ketex 1" || indicator === "ketex 2";
 }
 
 function hasRequiredHtfBars(
@@ -212,10 +211,10 @@ function hasRequiredHtfBars(
   const len = (ktf: KlineTf) => barsMap.get(`${symbol}|${ktf}`)?.length ?? 0;
   if (indicator === "fractal limit 1.15R") {
     if (tf === "5m") {
-      return (len("5m") >= 240 || (len("30m") > 20 && len("2h") > 20)) && len("4h") > 20;
+      return len("5m") >= 240 || (len("30m") > 20 && len("2h") > 20);
     }
     if (tf === "15m") {
-      return len("1h") > 20 && len("4h") > 20 && len("1d") > 20;
+      return len("1h") > 20 && len("4h") > 20;
     }
     if (tf === "1h") {
       return len("4h") > 20 && len("1d") > 60;
@@ -246,14 +245,8 @@ function hasRequiredHtfBars(
     }
     return len("1d") > 60;
   }
-  if (indicator === "range") {
+  if (indicator === "range" || indicator === "رنجعلی_سنجاقک") {
     return len(HTF_OF[tf]) > 20;
-  }
-  if (indicator === "dbd") {
-    if (tf === "5m") return len("15m") > 60 && len("1h") > 60 && len("4h") > 20;
-    if (tf === "15m") return len("1h") > 60 && len("4h") > 60 && len("1d") > 20;
-    if (tf === "1h") return len("1h") > 60 && len("4h") > 60 && len("1d") > 20;
-    return len("4h") > 60 && len("1d") > 20 && len("1w") > 10;
   }
   if (indicator === "عن ورژن 6" || indicator === "عن ورژن 7") {
     if (tf === "5m") {
@@ -2090,6 +2083,20 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
   const engineGates = parseEngineGates(settings.engine_gates);
   const sideGates = parseSideGates(settings.engine_gates);
   const tfSideGates = parseTfSideGates(settings.engine_gates);
+  const engineProfiles = parseEngineProfiles(settings.engine_gates);
+  const engineCaps = parseEngineCaps(settings.engine_gates);
+  const capBySymbol = new Map<string, number>();
+  const capByCoin = new Map<string, number>();
+  let universeHasKnownCaps = false;
+  for (const u of universe) {
+    const capVal = Number(u.market_cap_usd) || 0;
+    if (capVal > 0) universeHasKnownCaps = true;
+    capBySymbol.set(u.symbol, capVal);
+    capByCoin.set(fillCoin(u.symbol), capVal);
+  }
+  function assetCapForSymbol(symbol: string): number {
+    return capBySymbol.get(symbol) ?? capByCoin.get(fillCoin(symbol)) ?? 0;
+  }
   const levRange = normalizeLeverageRange(settings.min_leverage, settings.max_leverage);
   const userLevCap = levRange.max;
   const minLev = levRange.min;
@@ -2221,7 +2228,6 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
     ind === "fractal limit 1.15R" ||
     ind === "ketex 1" ||
     ind === "ketex 2" ||
-    ind === "dbd" ||
     ind === "عن ورژن 6" ||
     ind === "عن ورژن 7";
   const needsDeep5m =
@@ -2550,6 +2556,7 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
           try {
             const htfOpt = htfBars.length > 20 ? htfBars : undefined;
             const htf2Opt = htf2Bars.length > 10 ? htf2Bars : undefined;
+            const profile = getEngineProfile(engineProfiles, o.indicator as IndicatorName, tf);
             const res = runIndicator(
               bars,
               tf,
@@ -2557,6 +2564,7 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
               htfOpt,
               htf2Opt,
               htfMap,
+              profile ? { profile } : undefined,
             );
             const list = res.armedSetups?.length ? res.armedSetups : res.armedSetup ? [res.armedSetup] : [];
             currentArmed = list.find((a) => a.side === side) ?? null;
@@ -2566,7 +2574,8 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
         }
         const gateMuted =
           !isEngineOn(engineGates, o.indicator as IndicatorName, tf) ||
-          !isSideOn(sideGates, o.indicator, side, tf, tfSideGates);
+          !isSideOn(sideGates, o.indicator, side, tf, tfSideGates) ||
+          !isEngineCapAllowed(engineCaps, o.indicator, assetCapForSymbol(o.symbol), universeHasKnownCaps);
         const evalRes = evaluatePendingLimit({
           order: {
             symbol: o.symbol,
@@ -2954,7 +2963,16 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
         try {
           const htfOpt = htfBars.length > 20 ? htfBars : undefined;
           const htf2Opt = htf2Bars.length > 10 ? htf2Bars : undefined;
-          const res = runIndicator(bars, tf, w.indicator as IndicatorName, htfOpt, htf2Opt, htfMap);
+          const profile = getEngineProfile(engineProfiles, w.indicator as IndicatorName, tf);
+          const res = runIndicator(
+            bars,
+            tf,
+            w.indicator as IndicatorName,
+            htfOpt,
+            htf2Opt,
+            htfMap,
+            profile ? { profile } : undefined,
+          );
           const list = res.armedSetups?.length ? res.armedSetups : res.armedSetup ? [res.armedSetup] : [];
           currentArmed = list.find((a) => a.side === side) ?? null;
         } catch {
@@ -2963,7 +2981,8 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
       }
       const gateMuted =
         !isEngineOn(engineGates, w.indicator as IndicatorName, tf) ||
-        !isSideOn(sideGates, w.indicator, side, tf, tfSideGates);
+        !isSideOn(sideGates, w.indicator, side, tf, tfSideGates) ||
+        !isEngineCapAllowed(engineCaps, w.indicator, assetCapForSymbol(w.symbol), universeHasKnownCaps);
       const evalRes = evaluatePendingLimit({
         order: {
           symbol: w.symbol,
@@ -3687,12 +3706,18 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
     tried += 1;
     try {
     const tfsHere = planned.get(asset.symbol) ?? tfs;
-    const need = new Set<KlineTf>(tfsHere);
+    const activeNamesByTf = new Map<Timeframe, IndicatorName[]>();
+    const need = new Set<KlineTf>();
     let needDeep5m = false;
     for (const tf of tfsHere) {
+      const activeNames = scanNames(tf, engineGates).filter((name) =>
+        isEngineCapAllowed(engineCaps, name, asset.market_cap_usd, universeHasKnownCaps),
+      );
+      activeNamesByTf.set(tf, activeNames);
+      if (!activeNames.length) continue;
+      need.add(tf);
       need.add(HTF_OF[tf]);
       need.add(HTF2_OF[tf]);
-      const activeNames = scanNames(tf, engineGates);
       if (tf === "5m") {
         if (
           activeNames.some(
@@ -3700,15 +3725,11 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
               name === "fractal limit 1.15R" ||
               name === "ketex 1" ||
               name === "ketex 2" ||
-              name === "dbd" ||
               name === "عن ورژن 6" ||
               name === "عن ورژن 7",
           )
         ) {
           needDeep5m = true;
-        }
-        if (activeNames.includes("fractal limit 1.15R") || activeNames.includes("dbd")) {
-          need.add("4h");
         }
         if (activeNames.includes("ketex 1") || activeNames.includes("ketex 2")) {
           need.add("1d");
@@ -3716,14 +3737,19 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
       }
       if (
         tf === "15m" &&
-        (activeNames.includes("fractal limit 1.15R") ||
-          activeNames.includes("ketex 1") ||
-          activeNames.includes("ketex 2") ||
-          activeNames.includes("dbd"))
+        (activeNames.includes("ketex 1") || activeNames.includes("ketex 2"))
       ) {
         need.add("1d");
       }
       if (tf === "4h") need.add("1w");
+    }
+    if (need.size === 0) {
+      finished.add(asset.symbol);
+      for (const work of tfWork) {
+        const idx = work.slice.findIndex((a) => a.symbol === asset.symbol);
+        if (idx >= 0 && tfsHere.includes(work.tf)) work.done[idx] = true;
+      }
+      return;
     }
     const loaded = new Map<KlineTf, Awaited<ReturnType<typeof fetchKlinesCached>>>();
     await mapPool([...need], 3, async (tf) => {
@@ -3765,6 +3791,11 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
     let any = false;
     const scannedTf = new Set<Timeframe>();
     for (const tf of tfsHere) {
+      const names = activeNamesByTf.get(tf) ?? [];
+      if (!names.length) {
+        scannedTf.add(tf);
+        continue;
+      }
       const raw = loaded.get(tf) ?? [];
       const closedBars = closedByTf.get(tf) ?? [];
       if (closedBars.length < MIN_BARS) {
@@ -3778,10 +3809,16 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
       const htf2Closed = closedByTf.get(htf2Tf) ?? [];
       scanned += 1;
       any = true;
-      const names = scanNames(tf, engineGates);
+      const tfProfiles: Partial<Record<IndicatorName, EngineProfile>> = {};
+      for (const name of names) {
+        const p = getEngineProfile(engineProfiles, name, tf);
+        if (p) tfProfiles[name] = p;
+      }
       const htfOpt = htfClosed.length > 20 ? htfClosed : undefined;
       const htf2Opt = htf2Closed.length > 10 ? htf2Closed : undefined;
-      const armedList = scanArmedClosed(closedBars, tf, htfOpt, htf2Opt, names, htfMapAsset);
+      const armedList = scanArmedClosed(closedBars, tf, htfOpt, htf2Opt, names, htfMapAsset, {
+        profiles: tfProfiles,
+      });
       const lastClosedBar = closedBars[closedBars.length - 1]!;
       const lastClosedBarTime = lastClosedBar.time;
       for (const a of armedList) {
@@ -3937,6 +3974,7 @@ async function runTickBody(opts: { forceUniverse?: boolean; batch?: number; sour
     for (const armed of rankedCandidates) {
       const coin = armed.coin;
       if (!isSideOn(sideGates, armed.indicator, armed.side, armed.timeframe, tfSideGates)) continue;
+      if (!isEngineCapAllowed(engineCaps, armed.indicator, assetCapForSymbol(armed.symbol), universeHasKnownCaps)) continue;
       if (!isValidLimitGeometry(armed.side, armed.entry, armed.sl, armed.tp)) continue;
       if (held.has(coin) || pendingCoins.has(`${coin}:${armed.side}`)) continue;
       if (filledBars.has(barFillKey(armed.symbol, armed.timeframe, armed.armedBarTime))) continue;

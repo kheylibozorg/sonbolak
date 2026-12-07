@@ -16,8 +16,10 @@ import {
   type ArmedSetup,
   type Bar,
   type EngineResult,
+  type EngineRunOptions,
   type HtfMap,
   type KlineTf,
+  type RangeProfile,
   type Signal,
   type Timeframe,
 } from "./types.ts";
@@ -32,6 +34,7 @@ export function runRangeEngine(
   htfBars?: Bar[],
   htf2Bars?: Bar[],
   htfMap?: HtfMap,
+  options?: EngineRunOptions,
 ): EngineResult {
   const n = bars.length;
   const highs = bars.map((b) => b.high);
@@ -55,7 +58,7 @@ export function runRangeEngine(
   const { adx } = dmi(highs, lows, closes, 14, 14);
   const chop14 = chop(highs, lows, closes, 14);
 
-  // Adaptive Parameters (AutoBot)
+  // Adaptive Parameters (AutoBot / Per-TF Profile)
   const is5 = tf === "5m";
   const is15 = tf === "15m";
   const is1h = tf === "1h";
@@ -63,7 +66,9 @@ export function runRangeEngine(
   const htfTf: KlineTf = is5 ? "15m" : is15 ? "1h" : is1h ? "4h" : "1d";
   const htf2Tf: KlineTf = is5 ? "1h" : is15 ? "4h" : is1h ? "1d" : "1w";
 
-  const isBalanced = !is5 && !is15; // AutoBot: 5m/15m=Sniper, 1h/4h=Balanced
+  const profile: RangeProfile =
+    options?.profile === "sniper" || options?.profile === "balanced" ? options.profile : "auto";
+  const isBalanced = profile === "balanced" ? true : profile === "sniper" ? false : !is5 && !is15; // AutoBot: 5m/15m=Sniper, 1h/4h=Balanced
   const effRr = is5 || is15 ? 1.5 : is1h ? 1.6 : 1.75;
   const isStrictTf = is5 || is1h;
   const sweepAtr = isBalanced ? (is5 ? 0.52 : 0.42) : is5 ? 0.6 : 0.52;

@@ -41,7 +41,7 @@ test("resolveSmartLimitTtlBars preserves exact engine-native wait bars across al
   assert.equal(resolveSmartLimitTtlBars("4h", 10, 14), 14);
 });
 
-test("shouldStageInWatchQueue lets all 10 engines emit confirmed limits directly", () => {
+test("shouldStageInWatchQueue lets all 7 engines emit confirmed limits directly", () => {
   assert.equal(shouldStageInWatchQueue({ timeframe: "4h", distanceAtr: 2.1 }), false);
   assert.equal(shouldStageInWatchQueue({ timeframe: "1h", distanceAtr: 1.4 }), false);
   assert.equal(shouldStageInWatchQueue({ timeframe: "5m", distanceAtr: 2.0 }), false);
@@ -58,7 +58,7 @@ test("rankQueueCandidates orders closer / faster setups first and deduplicates c
       symbol: "ETHUSDT",
       coin: "ETH",
       timeframe: "1h",
-      indicator: "اپکس 1  به 1",
+      indicator: "رنجعلی_سنجاقک",
       side: "long",
       distanceAtr: 2.4,
       rr: 1.35,
@@ -104,7 +104,7 @@ test("pickSwapVictim evicts farthest active limit when much closer setup arrives
       symbol: "SOLUSDT",
       coin: "SOL",
       timeframe: "5m",
-      indicator: "اپکس 1  به 1",
+      indicator: "رنجعلی_سنجاقک",
       side: "short",
       distanceAtr: 0.25,
       rr: 1.1,

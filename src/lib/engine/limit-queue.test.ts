@@ -22,7 +22,7 @@ function baseOrder(over?: Partial<PendingLimitSpec>): PendingLimitSpec {
   return {
     symbol: "BTCUSDT",
     timeframe: TF,
-    indicator: "APEX_1.5R",
+    indicator: "ketex 1",
     side: "long",
     entry: 100,
     sl: 95,
@@ -37,7 +37,7 @@ function baseOrder(over?: Partial<PendingLimitSpec>): PendingLimitSpec {
 
 function matchingArmed(over?: Partial<ArmedSetup>): ArmedSetup {
   return {
-    indicator: "APEX_1.5R",
+    indicator: "ketex 1",
     side: "long",
     entry: 100,
     sl: 95,
@@ -220,9 +220,9 @@ describe("evaluatePendingLimit — style invalidation & fills", () => {
     }
   });
 
-  it("cancels APEX_2R 5m and Compression v6/v7 pending limits when price front-runs past frontRunR without tagging entry", () => {
-    const apex2Short = baseOrder({
-      indicator: "APEX_2R",
+  it("cancels Compression v6/v7 pending limits when price front-runs past frontRunR without tagging entry", () => {
+    const compShort = baseOrder({
+      indicator: "عن ورژن 6",
       timeframe: "5m",
       side: "short",
       entry: 100,
@@ -237,13 +237,13 @@ describe("evaluatePendingLimit — style invalidation & fills", () => {
       barAt(1, 98.8, 99.2, 97.5, 97.8), // front-runs 97.6 without returning to 100
     ];
     const res = evaluatePendingLimit({
-      order: apex2Short,
+      order: compShort,
       closedBars: bars,
       ttlBars: 12,
       gateMuted: false,
       capReached: false,
       duplicateHeld: false,
-      currentArmed: matchingArmed({ indicator: "APEX_2R", side: "short", entry: 100, sl: 102, tp: 95.6, rr: 2.2 }),
+      currentArmed: matchingArmed({ indicator: "عن ورژن 6", side: "short", entry: 100, sl: 102, tp: 95.6, rr: 2.2 }),
     });
     assert.equal(res.action, "cancel");
     if (res.action === "cancel") {

@@ -55,7 +55,7 @@ export function approachDistanceAtr(opts: {
 }
 
 /**
- * All 6 engines emit confirmed limit orders directly — never demote them to bot-watch unless venue slots are full.
+ * All 7 engines emit confirmed limit orders directly — never demote them to bot-watch unless venue slots are full.
  */
 export function shouldStageInWatchQueue(_opts: {
   timeframe: Timeframe;

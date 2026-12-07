@@ -15,7 +15,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#090a0c" },
       {
         name: "description",
-        content: "10-Engine Native Limit Autotrader: APEX 1:1 / 1.5R / 2R, KETEX 1 & 2, TREX Fractal 1.15R, DBD/RBR, Range, and Compression v6/v7. Paper and live, 5m / 15m / 1h / 4h.",
+        content: "7-Engine Native Limit Autotrader: KETEX 1 & 2, TREX Fractal 1.15R, Range, رنجعلی_سنجاقک (Pivot+Range), and Compression v6/v7. Paper and live, 5m / 15m / 1h / 4h.",
       },
     ],
     links: [

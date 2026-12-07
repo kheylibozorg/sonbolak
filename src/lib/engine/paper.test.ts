@@ -123,7 +123,7 @@ describe("walkPath — SL/TP across missed ticks", () => {
     assert.equal(hit.hit?.barTime, bars[1]!.time);
   });
 
-  it("supports close-confirmed 2-step trailing lock (dbd) on chart-TF bars without intrabar triggers", () => {
+  it("supports close-confirmed 2-step trailing lock on chart-TF bars without intrabar triggers", () => {
     const t0 = Date.UTC(2024, 0, 1);
     const m5 = TF_MS["5m"];
     const m15 = TF_MS["15m"];

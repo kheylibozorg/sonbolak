@@ -45,8 +45,8 @@ function Page() {
       <h1 className="font-display text-3xl tracking-tight">{t.signals}</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         {locale === "fa"
-          ? "۱۰ موتور لیمیت بومی: اپکس 1  به 1، APEX_1.5R، APEX_2R، fractal limit 1.15R، ketex 1، ketex 2، dbd، range، عن ورژن 6 و عن ورژن 7 — هر کدام با قوانین بومی خودشان روی کندل بسته."
-          : "Ten native limit-only engines: اپکس 1  به 1, APEX_1.5R, APEX_2R, fractal limit 1.15R, ketex 1, ketex 2, dbd, range, عن ورژن 6, and عن ورژن 7 — strict per-engine rules on closed bars."}
+          ? "۷ موتور لیمیت بومی: fractal limit 1.15R، ketex 1، ketex 2، range، رنجعلی_سنجاقک، عن ورژن 6 و عن ورژن 7 — هر کدام با قوانین بومی خودشان روی کندل بسته."
+          : "Seven native limit-only engines: fractal limit 1.15R, ketex 1, ketex 2, range, رنجعلی_سنجاقک, عن ورژن 6, and عن ورژن 7 — strict per-engine rules on closed bars."}
       </p>
       <div className="mt-6 rounded-lg border border-border bg-surface p-4 shadow-panel">
         <h2 className="mb-3 text-sm font-medium">{t.limitQueue}</h2>

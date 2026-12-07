@@ -74,17 +74,14 @@ function buildFullHtfMap(base5m: Bar[]): HtfMap {
   return map;
 }
 
-describe("10 motor engines — verbatim IDs and multi-TF integrity", () => {
-  it("exports the exact 10 verbatim motor folder IDs", () => {
+describe("7 motor engines — verbatim IDs and multi-TF integrity", () => {
+  it("exports the exact 7 active engine IDs", () => {
     assert.deepEqual(ALL_INDICATORS, [
-      "APEX_1.5R",
-      "APEX_2R",
-      "اپکس 1  به 1",
-      "dbd",
       "fractal limit 1.15R",
       "ketex 1",
       "ketex 2",
       "range",
+      "رنجعلی_سنجاقک",
       "عن ورژن 6",
       "عن ورژن 7",
     ]);
@@ -260,13 +257,12 @@ describe("custom timeframe resampling (5h, 16h, 4d) & math helpers", () => {
   });
 });
 
-describe("fractal limit 1.15R & dbd armedSetup lifecycle parity", () => {
-  it("fractal limit 1.15R never arms before readyAgeOk or while trend breaks (no zombie arms)", () => {
+describe("fractal limit 1.15R & رنجعلی_سنجاقک armedSetup lifecycle parity", () => {
+  it("fractal limit 1.15R and رنجعلی_سنجاقک obey armAge, ftcWait, slCloseConfirm, and maxHoldBars invariants", () => {
     const t0 = Date.UTC(2025, 0, 1);
     const tfMs = TF_MS["15m"];
     const bars: Bar[] = [];
     let p = 100;
-    // Steady uptrend for 310 bars so all 4 EMA tiers (15m, 1h, 4h, 1d) align bullish
     for (let i = 0; i < 310; i++) {
       const open = p;
       const close = open + 0.18 + Math.sin(i * 0.25) * 0.05;
@@ -281,15 +277,13 @@ describe("fractal limit 1.15R & dbd armedSetup lifecycle parity", () => {
       p = close;
     }
 
-    // Check across synthetic 15m sweep/trend variations that any armed setup respects armAge/ftcWait bounds
-    // and disarms immediately if a sharp candle breaks MTF/chart EMA alignment without hitting SL/entry
     for (let extra = 0; extra < 120; extra++) {
       const i = 310 + extra;
       const wave =
         extra % 28 === 6
-          ? -1.1 // brief pullback / sweep bar
+          ? -1.1
           : extra % 28 === 7 || extra % 28 === 8
-            ? 0.9 // engulf & clear away
+            ? 0.9
             : 0.12;
       const open = p;
       const close = Math.max(50, open + wave);
@@ -314,15 +308,10 @@ describe("fractal limit 1.15R & dbd armedSetup lifecycle parity", () => {
         assert.equal(res.armedSetup.armAge, bars.length - 1 - res.armedSetup.armedBarIndex);
         assert.equal(res.armedSetup.armedBarTime, bars[res.armedSetup.armedBarIndex]!.time);
         assert.ok(res.armedSetup.ftcWait >= 1 && res.armedSetup.ftcWait <= 300);
-
-        // If price collapses well below EMA200 (breaks chtLongOk/trendOk) without touching entry/sl?
-        // Actually if entry < current price, a drop below SL hits SL; instead verify invariant on remaining TTL
         assert.ok(res.armedSetup.ftcWait < 300 || res.armedSetup.armAge === 0);
       }
     }
 
-    // Explicitly verify disarmed when LTF EMA200 breaks on a short-biased flip bar above SL/entry:
-    // Build a clean bullish armed scenario or test directly that armedSetup satisfies armAge + time invariants
     const bars5m = makeSyntheticBars(1600, TF_MS["5m"], 19);
     const htf5 = buildFullHtfMap(bars5m);
     for (let end = 600; end <= 1600; end += 25) {
@@ -334,14 +323,100 @@ describe("fractal limit 1.15R & dbd armedSetup lifecycle parity", () => {
         assert.equal(fRes.armedSetup.armedBarTime, sub[fRes.armedSetup.armedBarIndex]!.time);
         assert.ok(fRes.armedSetup.ftcWait >= 1 && fRes.armedSetup.ftcWait <= 450);
       }
-      const dRes = runIndicator(sub, "5m", "dbd", subMap["15m"], subMap["1h"], subMap);
-      if (dRes.armedSetup) {
-        assert.equal(dRes.armedSetup.armAge, sub.length - 1 - dRes.armedSetup.armedBarIndex);
-        assert.equal(dRes.armedSetup.armedBarTime, sub[dRes.armedSetup.armedBarIndex]!.time);
-        assert.ok(dRes.armedSetup.ftcWait >= 1);
+      const rRes = runIndicator(sub, "5m", "رنجعلی_سنجاقک", subMap["15m"], subMap["1h"], subMap);
+      if (rRes.armedSetup) {
+        assert.equal(rRes.armedSetup.indicator, "رنجعلی_سنجاقک");
+        assert.equal(rRes.armedSetup.armAge, sub.length - 1 - rRes.armedSetup.armedBarIndex);
+        assert.equal(rRes.armedSetup.armedBarTime, sub[rRes.armedSetup.armedBarIndex]!.time);
+        assert.equal(rRes.armedSetup.ftcWait, 14);
+        assert.equal(rRes.armedSetup.maxHoldBars, 96);
+        assert.equal(rRes.armedSetup.slCloseConfirm, true);
+        assert.equal(rRes.armedSetup.rr, 2.5);
       }
     }
     void htf5;
   });
+
+  it("رنجعلی_سنجاقک locks range compression box, requires opposing pivot, arms sweep limit, and tracks per-TF RR/time-exit", () => {
+    // 400 flat-oscillating bars in [98..102] create low ADX, high Chop, tight EMA separation on both 15m and 1h
+    const t0 = Date.UTC(2025, 2, 1);
+    const tfMs = TF_MS["15m"];
+    const bars: Bar[] = [];
+    for (let i = 0; i < 420; i++) {
+      // Gentle choppy oscillation across 16-bar box [98.2 .. 101.8] with internal 3-bar swing pivots
+      const phase = i % 16;
+      const mid =
+        phase === 2 ? 98.3
+        : phase === 6 ? 100.8
+        : phase === 10 ? 99.1
+        : phase === 14 ? 101.7
+        : 100.0 + Math.sin(i * 0.9) * 0.7;
+      const open = mid - 0.15;
+      const close = phase === 2 ? 98.9 : phase === 14 ? 101.1 : mid + 0.15;
+      bars.push({
+        time: t0 + i * tfMs,
+        open,
+        high: phase === 14 ? 101.8 : Math.max(open, close) + 0.35,
+        low: phase === 2 ? 98.2 : Math.min(open, close) - 0.35,
+        close,
+        volume: 1000,
+      });
+    }
+    const htfMap: HtfMap = {
+      "15m": bars,
+      "1h": resample(bars, TF_MS["1h"]),
+      "4h": resample(bars, TF_MS["4h"]),
+      "1d": resample(bars, TF_MS["1d"]),
+    };
+    const res15 = runIndicator(bars, "15m", "رنجعلی_سنجاقک", htfMap["1h"], htfMap["4h"], htfMap);
+    assert.ok(res15.signals.length > 0 || res15.armedSetup !== null, "expected رنجعلی_سنجاقک setups in choppy range");
+    for (const s of res15.signals) {
+      assert.equal(s.indicator, "رنجعلی_سنجاقک");
+      assert.equal(s.rr, 2.0);
+      assert.equal(s.maxHoldBars, 48);
+      assert.equal(s.slCloseConfirm, true);
+    }
+  });
+
+  it("runs عن ورژن 7 and range profiles with exact default parity and clean overrides", () => {
+    const bars5m = makeSyntheticBars(2400, TF_MS["5m"], 3);
+    const htfMap = buildFullHtfMap(bars5m);
+
+    // range: "auto" equals "sniper" on 5m and "balanced" on 1h
+    const r5Default = runIndicator(bars5m, "5m", "range", htfMap["15m"], htfMap["1h"], htfMap);
+    const r5Sniper = runIndicator(bars5m, "5m", "range", htfMap["15m"], htfMap["1h"], htfMap, { profile: "sniper" });
+    const r5Balanced = runIndicator(bars5m, "5m", "range", htfMap["15m"], htfMap["1h"], htfMap, { profile: "balanced" });
+    assert.deepEqual(r5Default, r5Sniper);
+    assert.ok(Array.isArray(r5Balanced.signals));
+
+    const b1h = makeSyntheticBars(600, TF_MS["1h"], 13);
+    const htf1h: HtfMap = {
+      "1h": b1h,
+      "4h": resample(b1h, TF_MS["4h"]),
+      "1d": resample(b1h, TF_MS["1d"]),
+      "1w": resample(b1h, TF_MS["1w"]),
+    };
+    const r1hDefault = runIndicator(b1h, "1h", "range", htf1h["4h"], htf1h["1d"], htf1h);
+    const r1hBalanced = runIndicator(b1h, "1h", "range", htf1h["4h"], htf1h["1d"], htf1h, { profile: "balanced" });
+    const r1hSniper = runIndicator(b1h, "1h", "range", htf1h["4h"], htf1h["1d"], htf1h, { profile: "sniper" });
+    assert.deepEqual(r1hDefault, r1hBalanced);
+    assert.ok(Array.isArray(r1hSniper.signals));
+
+    // عن ورژن 7: default equals "sniper90plus", and sniper/balanced/aggressive run cleanly
+    const c7Default = runIndicator(bars5m, "5m", "عن ورژن 7", htfMap["20m"], htfMap["80m"], htfMap);
+    const c7S90 = runIndicator(bars5m, "5m", "عن ورژن 7", htfMap["20m"], htfMap["80m"], htfMap, {
+      profile: "sniper90plus",
+    });
+    assert.deepEqual(c7Default, c7S90);
+    for (const p of ["sniper", "balanced", "aggressive"] as const) {
+      const res = runIndicator(bars5m, "5m", "عن ورژن 7", htfMap["20m"], htfMap["80m"], htfMap, { profile: p });
+      assert.ok(Number.isFinite(res.lastClose) && res.lastClose > 0);
+      for (const sig of res.signals) {
+        assert.equal(sig.indicator, "عن ورژن 7");
+        assert.equal(sig.rr, p === "balanced" ? 1.9 : p === "aggressive" ? 1.8 : 2.0);
+      }
+    }
+  });
 });
+
 

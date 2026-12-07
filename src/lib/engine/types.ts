@@ -13,14 +13,11 @@ export type KlineTf =
   | "1w";
 export type Side = "long" | "short";
 export type IndicatorName =
-  | "APEX_1.5R"
-  | "APEX_2R"
-  | "اپکس 1  به 1"
-  | "dbd"
   | "fractal limit 1.15R"
   | "ketex 1"
   | "ketex 2"
   | "range"
+  | "رنجعلی_سنجاقک"
   | "عن ورژن 6"
   | "عن ورژن 7";
 
@@ -40,14 +37,11 @@ export type Bar = {
 export type HtfMap = Partial<Record<KlineTf, Bar[]>>;
 
 export const INDICATOR_LABEL: Record<IndicatorName, string> = {
-  "APEX_1.5R": "APEX_1.5R",
-  APEX_2R: "APEX_2R",
-  "اپکس 1  به 1": "اپکس 1  به 1",
-  dbd: "dbd",
   "fractal limit 1.15R": "fractal limit 1.15R",
   "ketex 1": "ketex 1",
   "ketex 2": "ketex 2",
   range: "range",
+  "رنجعلی_سنجاقک": "رنجعلی_سنجاقک",
   "عن ورژن 6": "عن ورژن 6",
   "عن ورژن 7": "عن ورژن 7",
 };
@@ -66,11 +60,11 @@ export type NativeExitRules = {
   beAtR?: number;
   /** Offset in R for BE stop placement. */
   beOffsetR?: number;
-  /** Step-2 trailing trigger in R (e.g. dbd close-confirmed trail step 2). */
+  /** Step-2 trailing trigger in R. */
   be2AtR?: number;
   /** Offset in R for step-2 trailing stop placement. */
   be2OffsetR?: number;
-  /** Only evaluate BE/trail steps on closed chart-TF bars rather than intrabar 5m wicks (dbd). */
+  /** Only evaluate BE/trail steps on closed chart-TF bars rather than intrabar 5m wicks. */
   beCloseOnly?: boolean;
   /** Dynamic BE fee buffer as fraction of entry price (e.g. 0.0008 = 0.08%, 0.0006 = 0.06%). */
   beOffsetPct?: number;
@@ -80,7 +74,7 @@ export type NativeExitRules = {
   maxHoldBars?: number;
   /** Cancel resting limit if TP (or TP1 when splitBe) is reached before fill. */
   cancelOnTp?: boolean;
-  /** Front-run invalidation R multiple before fill (e.g. APEX_2R 5m 1.2R, compression v6/v7 2.0/2.3R). */
+  /** Front-run invalidation R multiple before fill (e.g. compression v6/v7 2.0/2.3R). */
   frontRunR?: number;
   /** Pre-fill SL cancellation requires bar close past SL rather than intrabar wick (range). */
   slCloseConfirm?: boolean;
@@ -128,6 +122,14 @@ export type EngineResult = {
   armedSetups?: ArmedSetup[];
 };
 
+export type RangeProfile = "auto" | "sniper" | "balanced";
+export type Compression7Profile = "sniper90plus" | "sniper" | "balanced" | "aggressive";
+export type EngineProfile = RangeProfile | Compression7Profile;
+
+export type EngineRunOptions = {
+  profile?: EngineProfile;
+};
+
 export const FEE_BPS = 4;
 /** Longest custom ATR length is 264. Signals before this bar are noise. */
 export const WARMUP = 266;
@@ -169,14 +171,11 @@ export const HTF2_OF: Record<Timeframe, KlineTf> = {
 };
 
 export const ALL_INDICATORS: IndicatorName[] = [
-  "APEX_1.5R",
-  "APEX_2R",
-  "اپکس 1  به 1",
-  "dbd",
   "fractal limit 1.15R",
   "ketex 1",
   "ketex 2",
   "range",
+  "رنجعلی_سنجاقک",
   "عن ورژن 6",
   "عن ورژن 7",
 ];

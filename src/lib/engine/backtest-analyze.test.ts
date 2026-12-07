@@ -80,9 +80,9 @@ describe("analyzeBacktest", () => {
 
   it("ranks indicator · timeframe · side batches for engine work", () => {
     const rows: AnalyzedTrade[] = [
-      t({ side: "short", pnlR: -1, reason: "sl", indicator: "اپکس 1  به 1", timeframe: "15m", i: 0 }),
-      t({ side: "short", pnlR: -1, reason: "sl", indicator: "اپکس 1  به 1", timeframe: "15m", i: 1 }),
-      t({ side: "short", pnlR: -1, reason: "sl", indicator: "اپکس 1  به 1", timeframe: "15m", i: 2 }),
+      t({ side: "short", pnlR: -1, reason: "sl", indicator: "رنجعلی_سنجاقک", timeframe: "15m", i: 0 }),
+      t({ side: "short", pnlR: -1, reason: "sl", indicator: "رنجعلی_سنجاقک", timeframe: "15m", i: 1 }),
+      t({ side: "short", pnlR: -1, reason: "sl", indicator: "رنجعلی_سنجاقک", timeframe: "15m", i: 2 }),
       t({ side: "long", pnlR: 1.5, reason: "tp", indicator: "fractal limit 1.15R", timeframe: "1h", i: 3 }),
       t({ side: "long", pnlR: 1.2, reason: "tp", indicator: "fractal limit 1.15R", timeframe: "1h", i: 4 }),
       t({ side: "long", pnlR: 0.1, reason: "be", indicator: "fractal limit 1.15R", timeframe: "1h", scratch: true, noProfit: false, i: 5 }),
@@ -90,8 +90,8 @@ describe("analyzeBacktest", () => {
       t({ side: "long", pnlR: -0.2, reason: "be", indicator: "ketex 1", timeframe: "5m", i: 7 }),
     ];
     const a = analyzeBacktest(rows);
-    assert.ok(a.byCombo.some((s) => s.key === "اپکس 1  به 1 · 15m · short" && s.slPct === 100));
-    assert.ok(a.findings.some((f) => f.kind === "combo_sl_heavy" && f.extra === "اپکس 1  به 1 · 15m · short"));
+    assert.ok(a.byCombo.some((s) => s.key === "رنجعلی_سنجاقک · 15m · short" && s.slPct === 100));
+    assert.ok(a.findings.some((f) => f.kind === "combo_sl_heavy" && f.extra === "رنجعلی_سنجاقک · 15m · short"));
     assert.ok(a.findings.some((f) => f.kind === "combo_strong" && f.extra === "fractal limit 1.15R · 1h · long"));
     assert.ok(a.findings.some((f) => f.kind === "combo_dead"));
     const ketex = a.byCombo.find((s) => s.key.includes("ketex 1"));
@@ -139,7 +139,7 @@ describe("journalToAnalyzed + authenticity", () => {
       venue: "paper",
       symbol: "BTCUSDT",
       timeframe: "15m",
-      indicator: "اپکس 1  به 1",
+      indicator: "رنجعلی_سنجاقک",
       side: "long",
       entry: 100,
       sl: 99,
@@ -161,17 +161,17 @@ describe("journalToAnalyzed + authenticity", () => {
       mae_r: 0.2,
       mfe_r: 2.1,
       bars_held: 12,
-      signal_reason: "APEX Trigger v5 SweepCov long",
+      signal_reason: "Ranjali Sanjaghak Balanced (15m)",
       rr_planned: 2,
     } as JournalTrade;
     const [one] = journalToAnalyzed([row, { ...row, id: 2, status: "open" }]);
     assert.equal(one?.reason, "tp");
-    assert.equal(one?.indicator, "اپکس 1  به 1");
+    assert.equal(one?.indicator, "رنجعلی_سنجاقک");
     assert.equal(one?.missedTp, false);
     assert.ok((one?.capture ?? 0) > 0.9);
     const a = analyzeBacktest(journalToAnalyzed([row]));
     assert.equal(a.n, 1);
-    assert.equal(a.byCombo[0]?.key, "اپکس 1  به 1 · 15m · long");
+    assert.equal(a.byCombo[0]?.key, "رنجعلی_سنجاقک · 15m · long");
   });
 
   it("counts fee-negative BE fills as losses, preserves liq/trim exits, and excludes null excursions from avgMae/avgMfe", () => {
@@ -257,28 +257,28 @@ describe("journalToAnalyzed + authenticity", () => {
     const { isDemoSampleTrade, analyzeLimitFunnel } = await import("./backtest-analyze.ts");
     const sampleLike = {
       symbol: "BTCUSDT",
-      timeframe: "15m",
-      indicator: "اپکس 1  به 1",
+      timeframe: "4h",
+      indicator: "رنجعلی_سنجاقک",
       side: "long",
-      entry: 108420,
-      signal_reason: "APEX Trigger v5 SweepCov long · 15m · limit fill",
+      entry: 62844.44,
+      signal_reason: "Ranjali Sanjaghak Balanced (4h) · limit fill",
       exchange_order_id: null,
     };
     const realBot = {
       symbol: "BTCUSDT",
-      timeframe: "15m",
-      indicator: "اپکس 1  به 1",
+      timeframe: "4h",
+      indicator: "رنجعلی_سنجاقک",
       side: "long",
-      entry: 108420,
-      signal_reason: "APEX Trigger v5 SweepCov long · Pre-arm FTC limit · FTC limit fill",
+      entry: 62844.44,
+      signal_reason: "Ranjali Sanjaghak Balanced (4h) · Pre-arm FTC limit · FTC limit fill",
       exchange_order_id: null,
     };
     assert.equal(isDemoSampleTrade(sampleLike), true);
     assert.equal(isDemoSampleTrade(realBot), false);
 
     const funnel = analyzeLimitFunnel([
-      { id: 1, mode: "paper", venue: "paper", symbol: "BTCUSDT", timeframe: "15m", indicator: "اپکس 1  به 1", side: "long", status: "filled", reason: "Pre-arm FTC limit" },
-      { id: 2, mode: "paper", venue: "paper", symbol: "ETHUSDT", timeframe: "15m", indicator: "اپکس 1  به 1", side: "short", status: "cancelled", cancel_reason: "pattern failed", reason: "Pre-arm FTC limit" },
+      { id: 1, mode: "paper", venue: "paper", symbol: "BTCUSDT", timeframe: "15m", indicator: "رنجعلی_سنجاقک", side: "long", status: "filled", reason: "Pre-arm FTC limit" },
+      { id: 2, mode: "paper", venue: "paper", symbol: "ETHUSDT", timeframe: "15m", indicator: "رنجعلی_سنجاقک", side: "short", status: "cancelled", cancel_reason: "pattern failed", reason: "Pre-arm FTC limit" },
       { id: 3, mode: "paper", venue: "paper", symbol: "SOLUSDT", timeframe: "1h", indicator: "range", side: "long", status: "pending", reason: "Range Sweep (1h)" },
       { id: 4, mode: "paper", venue: "paper", symbol: "DOGEUSDT", timeframe: "15m", indicator: "fractal limit 1.15R", side: "long", status: "filled", reason: "TREX Fractal FTC limit" },
     ]);

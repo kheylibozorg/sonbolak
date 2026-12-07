@@ -4,7 +4,9 @@ import {
   WARMUP,
   type ArmedSetup,
   type Bar,
+  type Compression7Profile,
   type EngineResult,
+  type EngineRunOptions,
   type HtfMap,
   type KlineTf,
   type Signal,
@@ -13,7 +15,7 @@ import {
 
 /**
  * T-Rex Compression Limit v7.0 ("عن ورژن 7") — 1:1 port of T-Rex Compression Limit v7.0.txt.
- * Sniper 90+ preset:
+ * Default Sniper 90+ preset (with selectable Sniper / Balanced / Aggressive profiles per TF):
  * - Unclean Zero-Trigger (no clean-out before breakout)
  * - ATR/APR Equilibrium + 1H alignment on 5m/15m
  * - Q168 Acceptance (2 bars on 5m/15m, 1 bar on 1h/4h) + no reversal pinbar (oppWick <= 0.42)
@@ -25,6 +27,7 @@ export function runCompression7Engine(
   htfBars?: Bar[],
   htf2Bars?: Bar[],
   htfMap?: HtfMap,
+  options?: EngineRunOptions,
 ): EngineResult {
   const n = bars.length;
   const opens = bars.map((b) => b.open);
@@ -48,30 +51,95 @@ export function runCompression7Engine(
   const ema200 = ema(closes, 200);
   const bbStd = stdev(closes, 20);
 
-  // Sniper 90+ default config
-  const effRR = 2.0;
-  const effBeTrig = 0.55;
-  const effBeLock = 0.25;
-  const rtFeePct = 0.0008; // 0.08%
-  const beFeeMinLockR = 0.14;
-  const reqZTUnclean = true;
-  const reqH1Align = true;
-  const maxRegRatio = 1.06;
-  const maxAprRatio = 1.12;
-  const maxPatSlope = 0.9;
-  const maxAngleDeg = 26.0;
-  const maxBaseHt = 2.3;
-  const maxDirWick = 0.28;
-  const maxConfOppW = 0.42;
-  const slAtrFloor = 1.95;
-  const slBufferAtr = 0.9;
-  const limitExpBar = 22;
-
   const is5m = tf === "5m";
   const isLowTF = tf === "5m" || tf === "15m";
   const is4h = tf === "4h";
+
+  const profile: Compression7Profile =
+    options?.profile === "sniper" ||
+    options?.profile === "balanced" ||
+    options?.profile === "aggressive"
+      ? options.profile
+      : "sniper90plus";
+
+  // Profile preset config (Sniper 90+ default matches exact original 1:1 port)
+  const effRR =
+    profile === "balanced" ? 1.9 : profile === "aggressive" ? 1.8 : 2.0;
+  const effBeTrig =
+    profile === "sniper90plus"
+      ? 0.55
+      : profile === "aggressive"
+        ? 0.5
+        : 0.54;
+  const effBeLock =
+    profile === "balanced" ? 0.24 : profile === "aggressive" ? 0.2 : 0.25;
+  const rtFeePct = 0.0008; // 0.08%
+  const beFeeMinLockR = 0.14;
+  const reqZTUnclean = profile === "sniper90plus" || profile === "sniper";
+  const reqH1Align = profile === "sniper90plus";
+  const maxRegRatio =
+    profile === "balanced" ? 1.07 : profile === "aggressive" ? 1.12 : 1.06;
+  const maxAprRatio =
+    profile === "sniper90plus"
+      ? 1.12
+      : profile === "sniper"
+        ? 1.15
+        : profile === "balanced"
+          ? 1.18
+          : 1.25;
+  const maxPatSlope =
+    profile === "sniper90plus"
+      ? 0.9
+      : profile === "sniper"
+        ? 0.95
+        : profile === "balanced"
+          ? 1.0
+          : 1.15;
+  const maxStrSlope =
+    profile === "balanced" ? 0.04 : profile === "aggressive" ? 0.02 : 0.06;
+  const maxShortExh =
+    profile === "balanced" ? 1.36 : profile === "aggressive" ? 1.42 : 1.34;
+  const maxAngleDeg =
+    profile === "sniper90plus"
+      ? 26.0
+      : profile === "sniper"
+        ? 27.0
+        : profile === "balanced"
+          ? 28.0
+          : 32.0;
+  const maxBaseHt =
+    profile === "sniper90plus"
+      ? 2.3
+      : profile === "sniper"
+        ? 2.35
+        : profile === "balanced"
+          ? 2.4
+          : 2.6;
+  const maxDirWick =
+    profile === "sniper90plus"
+      ? 0.28
+      : profile === "sniper"
+        ? 0.3
+        : profile === "balanced"
+          ? 0.32
+          : 0.35;
+  const maxConfOppW =
+    profile === "sniper90plus"
+      ? 0.42
+      : profile === "sniper"
+        ? 0.45
+        : profile === "balanced"
+          ? 0.48
+          : 0.55;
+  const slAtrFloor =
+    profile === "balanced" ? 1.85 : profile === "aggressive" ? 1.75 : 1.95;
+  const slBufferAtr =
+    profile === "balanced" ? 0.85 : profile === "aggressive" ? 0.8 : 0.9;
+  const limitExpBar = 22;
+
   const bScale = is5m ? 2 : 1;
-  const acceptBars = isLowTF ? 2 : 1;
+  const acceptBars =
+    profile === "balanced" || profile === "aggressive" ? 1 : isLowTF ? 2 : 1;
   const runawayR = isLowTF ? 2.0 : 2.3;
   const tfFloor = 0.0018;
   const minRiskPct = Math.max(tfFloor, rtFeePct * 2.5);
@@ -254,8 +322,8 @@ export function runCompression7Engine(
       a55 > 0 &&
       regRatio <= maxRegRatio &&
       aprRatio <= maxAprRatio &&
-      patRegRatio <= 1.06 &&
-      shortExh <= 1.34;
+      patRegRatio <= maxRegRatio &&
+      shortExh <= maxShortExh;
     const distOk =
       a55 > 0 &&
       Number.isFinite(ema50[i]!) &&
@@ -295,7 +363,7 @@ export function runCompression7Engine(
           patSlope >= reqPatSlp &&
           patSlope <= maxPatSlope &&
           patE20V > patE50V)) &&
-      (!Number.isFinite(strE20V) || (strC > strE20V && strSlope >= 0.06)) &&
+      (!Number.isFinite(strE20V) || (strC > strE20V && strSlope >= maxStrSlope)) &&
       macOkL &&
       h1OkL;
 
@@ -309,7 +377,7 @@ export function runCompression7Engine(
           -patSlope >= reqPatSlp &&
           -patSlope <= maxPatSlope &&
           patE20V < patE50V)) &&
-      (!Number.isFinite(strE20V) || (strC < strE20V && -strSlope >= 0.06)) &&
+      (!Number.isFinite(strE20V) || (strC < strE20V && -strSlope >= maxStrSlope)) &&
       macOkS &&
       h1OkS;
 

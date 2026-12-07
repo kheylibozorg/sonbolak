@@ -106,8 +106,8 @@ function ProbePanel({ fa }: { fa: boolean }) {
       ) : (
         <p>
           {fa
-            ? "کندل‌های بسته‌شدهٔ بیت‌کوین از بایننس/استر می‌آید و هر ۱۰ موتور جدید روی همان سری (به‌همراه تایم‌فریم‌های بازنمونه‌گیری‌شده از جمله 20m/30m/80m/2h/5h/16h/3d/4d) اجرا می‌شود. اگر جدول پر شود، موتور عملیاتی است."
-            : "Closed BTC perps candles from Binance/Aster (with resampled HTFs including 20m/30m/80m/2h/5h/16h/3d/4d), then all ten updated engines on the same series. A filled table means the engines are operational."}
+            ? "کندل‌های بسته‌شدهٔ بیت‌کوین از بایننس/استر می‌آید و هر ۷ موتور روی همان سری (به‌همراه تایم‌فریم‌های بازنمونه‌گیری‌شده از جمله 20m/30m/80m/2h/5h/16h/3d/4d) اجرا می‌شود. اگر جدول پر شود، موتور عملیاتی است."
+            : "Closed BTC perps candles from Binance/Aster (with resampled HTFs including 20m/30m/80m/2h/5h/16h/3d/4d), then all seven engines on the same series. A filled table means the engines are operational."}
         </p>
       )}
     </div>
@@ -123,8 +123,8 @@ function Page() {
       <h1 className="font-display text-3xl tracking-tight">{fa ? "ممیزی ربات" : "Bot audit"}</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         {fa
-          ? "مقایسهٔ خط‌به‌خط ۱۰ موتور جدید با قوانین PineScript و راهنمای اختصاصی هر موتور و نحوهٔ اجرای لیمیت ربات."
-          : "Line-by-line summary of the ten updated PineScript engines and the bot's strict limit-only execution."}
+          ? "مقایسهٔ خط‌به‌خط ۷ موتور فعال با قوانین PineScript و راهنمای اختصاصی هر موتور و نحوهٔ اجرای لیمیت ربات."
+          : "Line-by-line summary of the seven active PineScript engines and the bot's strict limit-only execution."}
       </p>
 
       <div className="mt-6 grid gap-4">
@@ -136,19 +136,19 @@ function Page() {
         >
           <p>
             {fa
-              ? "همهٔ ۱۰ موتور فقط با سفارش لیمیت بومی خودشان وارد می‌شوند. ربات هیچ کف استاپ/تارگت، محدودیت TTL مصنوعی یا قانون اضافه‌ای تحمیل نمی‌کند."
-              : "All 10 engines enter exclusively via their own native limit prices. The bot never injects extra SL/TP floors, artificial TTL caps, or synthetic overrides."}
+              ? "همهٔ ۷ موتور فقط با سفارش لیمیت بومی خودشان وارد می‌شوند. ربات هیچ کف استاپ/تارگت، محدودیت TTL مصنوعی یا قانون اضافه‌ای تحمیل نمی‌کند."
+              : "All 7 engines enter exclusively via their own native limit prices. The bot never injects extra SL/TP floors, artificial TTL caps, or synthetic overrides."}
           </p>
           <ul className="grid list-disc gap-1 ps-5">
             <li>
               {fa
-                ? "هر تیک همهٔ کندل‌های ۵دقیقهٔ بسته‌شدهٔ بعد از ورود (و کندل تایم چارت برای تریلینگ دومرحله‌ای dbd) را به‌ترتیب زمانی می‌پیماید تا TP1، انتقال BE، استپ دوم تریلینگ، خروج زمانی، SL و TP2 دقیقاً به ترتیب رخداد واقعی ثبت شوند."
-                : "Each tick walks every closed 5m bar chronologically from entry (and closed chart bars for dbd 2-step close-confirmed trailing) so TP1 partial closes, BE + fee buffers, step-2 trails, time-exits, SL, and TP2 execute in exact order."}
+                ? "هر تیک همهٔ کندل‌های ۵دقیقهٔ بسته‌شدهٔ بعد از ورود را به‌ترتیب زمانی می‌پیماید تا TP1، انتقال BE، استپ دوم تریلینگ، خروج زمانی، SL و TP2 دقیقاً به ترتیب رخداد واقعی ثبت شوند."
+                : "Each tick walks every closed 5m bar chronologically from entry so TP1 partial closes, BE + fee buffers, step-2 trails, time-exits, SL, and TP2 execute in exact order."}
             </li>
             <li>
               {fa
-                ? "پر شدن لیمیت، ابطال روی TP/TP1، گارد Front-Run (APEX_2R 5m در 1.2R و عن ورژن 6/7 در 2.0R/2.3R)، ابطال SL با کلوز برای range، گارد گپ اوپن، ابطال/آپدیت کندل‌به‌کندل و بازنمونه‌گیری تایم‌فریم‌های غیربومی (20m/30m/80m/2h/5h/16h/3d/4d) دقیقاً طبق فایل هر موتور انجام می‌شود."
-                : "Limit fills, cancel-on-TP/TP1, front-run invalidation (APEX_2R 5m 1.2R, Compression v6/v7 2.0R/2.3R), close-confirmed pre-fill SL cancel (range), open-gap guard, bar-by-bar refresh, and MTF resampling (20m/30m/80m/2h/5h/16h/3d/4d) match each engine's spec."}
+                ? "پر شدن لیمیت، ابطال روی TP/TP1، گارد Front-Run (عن ورژن 6/7 در 2.0R/2.3R)، ابطال SL با کلوز برای range و رنجعلی_سنجاقک، گارد گپ اوپن، ابطال/آپدیت کندل‌به‌کندل و بازنمونه‌گیری تایم‌فریم‌های غیربومی (20m/30m/80m/2h/5h/16h/3d/4d) دقیقاً طبق فایل هر موتور انجام می‌شود."
+                : "Limit fills, cancel-on-TP/TP1, front-run invalidation (Compression v6/v7 2.0R/2.3R), close-confirmed pre-fill SL cancel (range & رنجعلی_سنجاقک), open-gap guard, bar-by-bar refresh, and MTF resampling (20m/30m/80m/2h/5h/16h/3d/4d) match each engine's spec."}
             </li>
             <li>
               {fa
@@ -160,16 +160,11 @@ function Page() {
 
         <Card
           n="02"
-          title={fa ? "مشخصات ده موتور جدید" : "Ten updated engine specs"}
+          title={fa ? "مشخصات هفت موتور فعال" : "Seven active engine specs"}
           tone="ok"
           toneLabel={fa ? "پورت وفادار ۱:۱" : "Strict 1:1 port"}
         >
           <ul className="grid list-disc gap-1 ps-5">
-            <li>
-              {fa
-                ? "اپکس 1  به 1 / APEX_1.5R / APEX_2R: اپکس 1:1 در حالت Auto Optimal (۵م ۱.۱۰R، ۱۵م/۱س ۱.۳۵R، ۴س ۱.۲۵R)؛ APEX_1.5R کالیبرهٔ تایم‌فریم با لغو روی TP؛ APEX_2R شورت ۵م با ۲.۲R و Front-Run 1.2R، لانگ ۱۵م/۱س با ۲.۰R و دوطرفه ۴س با ۲.۰R."
-                : "اپکس 1  به 1 / APEX_1.5R / APEX_2R: Auto Optimal 1:1 (5m 1.10R, 15m/1h 1.35R, 4h 1.25R); APEX_1.5R TF-calibrated 1.5R with cancel-on-TP; APEX_2R 5m short 2.2R (+1.2R front-run), 15m/1h long 2.0R, 4h both 2.0R."}
-            </li>
             <li>
               {fa
                 ? "fractal limit 1.15R: تشخیص سوئیپ شکار استاپ MTF (30m/2h/4h، 1h/4h/1d، 4h/1d/3d) + ۱/۳ Shibu + Engulf، ورود ۰.۲۵ و استاپ ۲.۰ cATR، تارگت ۱.۱۵R و BE در +۰.۶۰R به +۰.۱۰R."
@@ -182,8 +177,8 @@ function Page() {
             </li>
             <li>
               {fa
-                ? "dbd و range: dbd (RBR/DBD v4.0 Quant Pro) با ورود ۵م Reclaim (1.75R) و ۱۵م/۱س/۴س پولبک تاییدشده (1.8R/1.75R) همراه با تریلینگ کلوز دومرحله‌ای (0.55R->0.35R / 1.10R->0.85R). range باکس فشرده با تارگت 1.5/1.6/1.75R، ابطال SL کلوز-کانفرم و خروج زمانی ۹۶/۴۸/۳۶/۲۴ کندل."
-                : "dbd & range: dbd (RBR/DBD v4.0 Quant Pro) 5m Reclaim (1.75R) & 15m/1h/4h confirmed pullback (1.8R/1.75R) with close-confirmed 2-step trail (0.55R->0.35R / 1.10R->0.85R). range compression box 1.5–1.75R, close-confirmed pre-fill SL, and 96/48/36/24-bar time-exit."}
+                ? "range و رنجعلی_سنجاقک: range باکس فشرده با تارگت 1.5/1.6/1.75R، ابطال SL کلوز-کانفرم و خروج زمانی ۹۶/۴۸/۳۶/۲۴ کندل. رنجعلی_سنجاقک (T-REX Range Sweep Limit v2) ترکیب پیوت+رنج تطبیقی (۵م Strict ۲.۵R، ۱۵م Balanced ۲.۰R، ۱س Strict ۲.۰R، ۴س Balanced ۲.۵R)، سوئیپ 0.36×CATR، SL 0.75×CATR با ابطال کلوز-کانفرم، انقضا ۱۴ کندل و خروج زمانی ۹۶/۴۸/۳۶/۲۴ کندل."
+                : "range & رنجعلی_سنجاقک: range compression box 1.5–1.75R, close-confirmed pre-fill SL, and 96/48/36/24-bar time-exit. رنجعلی_سنجاقک (T-REX Range Sweep Limit v2) adaptive Pivot+Range (5m Strict 2.5R, 15m Balanced 2.0R, 1h Strict 2.0R, 4h Balanced 2.5R), 0.36×CATR sweep limit, 0.75×CATR SL with close-confirmed invalidation, 14b expiry, and 96/48/36/24b time-exit."}
             </li>
             <li>
               {fa
@@ -207,8 +202,8 @@ function Page() {
           <ul className="grid list-disc gap-1 ps-5">
             <li>
               {fa
-                ? "از دکمهٔ پایین برای پروب BTC 15m استفاده کن — اگر جدول پر شود، هر ۱۰ موتور جدید روی داده واقعی اجرا شده‌اند."
-                : "Use the BTC 15m probe below — a filled table means all 10 updated engines ran on live candles."}
+                ? "از دکمهٔ پایین برای پروب BTC 15m استفاده کن — اگر جدول پر شود، هر ۷ موتور فعال روی داده واقعی اجرا شده‌اند."
+                : "Use the BTC 15m probe below — a filled table means all 7 active engines ran on live candles."}
             </li>
             <li>
               {fa ? (
@@ -240,14 +235,11 @@ function Page() {
           toneLabel={fa ? "بومی هر موتور" : "Per-engine native"}
         >
           <pre className="overflow-x-auto rounded-sm bg-bg-elev p-3 font-mono text-xs text-fg" dir="ltr">
-            {`اپکس 1  به 1            1.10R (5m) / 1.35R (15m,1h) / 1.25R (4h) · FTC limit
-APEX_1.5R               1.50R · TF auto-calibrated · cancel on TP
-APEX_2R                 2.20R 5m Short (+1.2R front-run) / 2.00R (15m,1h L / 4h Both)
-fractal limit 1.15R     1.15R · BE @ +0.60R -> +0.10R · MTF adaptive cATR
+            {`fractal limit 1.15R     1.15R · BE @ +0.60R -> +0.10R · MTF adaptive cATR
 ketex 1                 TP1 +1.0R (50% -> BE +0.08%) · TP2 2.0R · cancel on TP1 · TTL 11b
 ketex 2                 TP1 0.45R 60% (5m/15m) / 0.55R 58% (1h/4h) -> BE +0.06% -> 2.0R · TTL 16b
-dbd                     1.75R/1.80R · close-confirmed 2-step trail (0.55->0.35R / 1.10->0.85R)
 range                   1.50–1.75R · close-confirmed SL · Time-Exit (96/48/36/24b)
+رنجعلی_سنجاقک           2.00–2.50R · Adaptive Pivot+Range · close-confirmed SL · Time-Exit (96/48/36/24b)
 عن ورژن 6               1.90–2.00R · BE @ +0.54R -> max(0.24/0.25R, feeR+0.14R) · 2.0/2.3R runaway
 عن ورژن 7               2.00R · Unclean ZT + Q168 · BE @ +0.55R -> max(0.25R, feeR+0.14R) · 2.0/2.3R runaway
 same-bar SL+TP -> SL`}
